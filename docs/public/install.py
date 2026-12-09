@@ -69,10 +69,12 @@ def ask(question, answer):
         say(f"{question} {'yes' if answer else 'no'}")
         return answer
     try:
-        with open("/dev/tty", "r+") as tty:                  # stdin is the script when piped from curl
-            tty.write(f"{question} [y/N] ")
-            tty.flush()
-            return tty.readline().strip().lower() in ("y", "yes", "j", "ja")
+        # Stdin carries the script when piped from curl. Use separate streams
+        # because a terminal does not support seekable read/write mode.
+        with open("/dev/tty", "r") as terminal_input, open("/dev/tty", "w") as terminal_output:
+            terminal_output.write(f"{question} [y/N] ")
+            terminal_output.flush()
+            return terminal_input.readline().strip().lower() in ("y", "yes", "j", "ja")
     except OSError:
         say(f"{question} no (no terminal to ask; run again with --yes to say yes)")
         return False
